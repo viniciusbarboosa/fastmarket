@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import ProdutoCard from './components/ProdutoCard';
+import ProdutoDetalhe from './components/ProdutoDetalhe';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Grid';
 import Toolbar from '@mui/material/Toolbar';
 import Container from '@mui/material/Container';
 import CircularProgress from '@mui/material/CircularProgress';
-import Swal from 'sweetalert2';
+import Swal from 'sweetalert2'; // Biblioteca para alertas bonitos
 
 const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1xu29wPJfbZep4kOraJq4ANNnvBzANlKMLKoaK7ERRCs/export?format=csv&gid=1927074546';
 
@@ -23,6 +24,7 @@ function parseCSV(text) {
     if (values.length === headers.length) {
       for (let j = 0; j < headers.length; j++) {
         let value = values[j].trim();
+        //REMOVER ASPAS PRA STRING VIM SEM
         if (value.startsWith('"') && value.endsWith('"')) {
           value = value.slice(1, -1);
         }
@@ -40,6 +42,7 @@ function App() {
   const [produtosDisponiveis, setProdutosDisponiveis] = useState([]);
   const [carrinho, setCarrinho] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [produtoSelecionado, setProdutoSelecionado] = useState(null);
 
   useEffect(() => {
     fetch(GOOGLE_SHEET_CSV_URL)
@@ -49,9 +52,13 @@ function App() {
         
         const produtosFormatados = produtos.map(p => ({
             ...p,
-            id: p.id,
-            preco: Number(String(p.preco).replace(',', '.')),
+            id: p.id, 
+             preco: Number(String(p.preco).replace(',', '.')), //pra formatar vindo do excel
             estoque: p.estoque && p.estoque.toLowerCase() === 'ilimitado' ? 'ilimitado' : Number(p.estoque),
+            tempo_preparo: Number(p.tempo_preparo),
+            informacao_nutr: p.informacao_nutr,
+            horarios_disponi: p.horarios_disponi,
+            taxas_embalage: Number(String(p.taxas_embalage).replace(',', '.')),
         }));
         
         const produtosValidos = produtosFormatados.filter(p => !isNaN(p.preco));
@@ -61,7 +68,7 @@ function App() {
         setCarregando(false);
       })
       .catch(error => {
-        console.error("ERRO AO BUSCA PLANILHA", error);
+        console.error("ERRO AO BUSCA PLANILHA:", error);
         setCarregando(false);
       });
   }, []);
@@ -77,21 +84,30 @@ function App() {
     setCarrinho((prevCarrinho) =>
       prevCarrinho.filter((p) => p.id !== produtoRemovido.id)
     );
+
     setProdutosDisponiveis((prevProdutos) => [produtoRemovido, ...prevProdutos]);
   };
 
   const handleFinalizePurchase = () => {
     Swal.fire({
-      title: 'Compra Realizada!',
-      text: 'Obrigado por comprar conosco.',
+      title: 'Compra Realizada',
+      text: 'Obrigado por comprar.',
       icon: 'success',
       confirmButtonText: 'OK'
     }).then(() => {
-      setCarrinho([]); 
-      setProdutosDisponiveis(todosOsProdutos); 
+      setCarrinho([]); //ESVAZIA O ARRAY DO CARRINHO
+      setProdutosDisponiveis(todosOsProdutos); //RESETA A LISTA
     });
   };
   
+  const handleAbrirDetalhes = (produto) => {
+    setProdutoSelecionado(produto);
+  };
+
+  const handleFecharDetalhes = () => {
+    setProdutoSelecionado(null);
+  };
+
   if (carregando) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
@@ -109,7 +125,7 @@ function App() {
         onFinalizePurchase={handleFinalizePurchase} 
       />
       <Container component="main" sx={{ py: 3 }}>
-        <Toolbar />
+        <Toolbar /> {/* Espaçamento para não ficar atrás da Navbar */}
         <Typography variant="h4" component="h1" gutterBottom>
           Nosso Cardápio
         </Typography>
@@ -120,6 +136,7 @@ function App() {
                 <ProdutoCard
                   produto={produto}
                   onAddToCart={handleAddToCart}
+                  onCardClick={handleAbrirDetalhes} 
                 />
               </Grid>
             ))}
@@ -128,6 +145,11 @@ function App() {
           <Typography>Todos os produtos foram adicionados ao carrinho!</Typography>
         )}
       </Container>
+
+      <ProdutoDetalhe
+        produto={produtoSelecionado}
+        onClose={handleFecharDetalhes}
+      />
     </Box>
   );
 }

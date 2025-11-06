@@ -58,11 +58,16 @@ function Navbar({ produtosDoCarrinho, onRemoveFromCart, onFinalizePurchase }) {
 
           <Divider sx={{ my: 2 }} />
           
-            <Button
+          <Button
             variant="contained"
-            color="success"
             fullWidth
             onClick={onFinalizePurchase}
+            sx={{
+              backgroundColor: '#EA1D2C',
+              '&:hover': {
+                backgroundColor: '#C81824', 
+              },
+            }}
           >
             Finalizar Compra
           </Button>
@@ -74,7 +79,7 @@ function Navbar({ produtosDoCarrinho, onRemoveFromCart, onFinalizePurchase }) {
   return (
     <Box sx={{ display: 'flex' }}>
       <CssBaseline />
-      <AppBar component="nav">
+      <AppBar component="nav" sx={{ backgroundColor: '#EA1D2C' }}>
         <Toolbar>
           <Typography
             variant="h6"
